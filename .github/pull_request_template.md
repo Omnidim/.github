@@ -2,6 +2,8 @@
 Keep it to about 150 words outside code blocks and <details>.
 Rewrite this body on every push. Review fixes go in the review thread, not here.
 Leave out commit lists, test counts CI already shows, and how you worked.
+If this repo is public, everything here is public the moment you push: code, commits and this text.
+Keep customer names, ids, internal hosts and security detail out of all three.
 -->
 
 ## What changes for users
