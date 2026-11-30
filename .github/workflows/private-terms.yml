@@ -1,0 +1,89 @@
+name: private terms
+
+on:
+  workflow_call:
+    secrets:
+      PRIVATE_TERMS:
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Scan the pull request for internal names
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+
+          ENCODED_RUN = re.compile(r'[A-Za-z0-9+/=]{100,}')
+          HUNK = re.compile(r'@@ -\S+ \+(\d+)')
+
+
+          def gh(*args):
+              return subprocess.run(
+                  ['gh', *args], check=True, capture_output=True, text=True
+              ).stdout
+
+
+          def private_terms():
+              lines = [line.strip() for line in os.environ.get('PRIVATE_TERMS', '').split('\n')]
+              patterns = '|'.join(f'(?:{line})' for line in lines if line)
+              if not patterns:
+                  sys.exit(
+                      'the private term list is empty. give this repo the org secret'
+                      ' PUBLIC_REPO_PRIVATE_TERMS.'
+                  )
+              return re.compile(patterns, re.IGNORECASE)
+
+
+          def texts(repo, number):
+              pr = json.loads(gh('pr', 'view', number, '--repo', repo, '--json', 'title,body,commits'))
+              yield 'pull request title', pr['title']
+              yield 'pull request description', pr['body'] or ''
+              for commit in pr['commits']:
+                  message = f"{commit['messageHeadline']}\n{commit['messageBody']}"
+                  yield f"commit {commit['oid'][:7]} message", message
+              path, line = None, 0
+              for row in gh('pr', 'diff', number, '--repo', repo).split('\n'):
+                  if row.startswith('+++ '):
+                      path = row[6:] if row.startswith('+++ b/') else None
+                      if path:
+                          yield f'{path} (file name)', path
+                  elif row.startswith('@@'):
+                      line = int(HUNK.match(row)[1])
+                  elif row.startswith('+') and path:
+                      yield f'{path}:{line}', row[1:]
+                      line += 1
+                  elif row.startswith(' '):
+                      line += 1
+
+
+          terms = private_terms()
+          found = [
+              where
+              for where, text in texts(os.environ['REPO'], os.environ['PR'])
+              if terms.search(ENCODED_RUN.sub('', text))
+          ]
+          for where in found:
+              print(where)
+          if found:
+              sys.exit(
+                  f'{len(found)} places name something internal, and this repo is public.'
+                  ' take them out. the list of names is private: ask a maintainer which one matched.'
+              )
+          print('no internal names found')
+          PY
