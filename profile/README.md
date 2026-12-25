@@ -74,6 +74,7 @@ For a local process instead, run `npx -y @omnidim-ai/mcp-server setup`.
 
 | | |
 | --- | --- |
+| **Command line** | [`omnidim`](https://github.com/Omnidim/omnidim-cli) to build agents and make calls from your terminal ([guide](https://docs.omnidim.io/docs/sdks/cli)) |
 | **Server SDKs** | [TypeScript](https://github.com/Omnidim/omnidim-typescript-sdk) · [Python](https://github.com/Omnidim/omnidim-python-sdk) |
 | **Browser** | [`@omnidim-ai/client`](https://www.npmjs.com/package/@omnidim-ai/client) for in-page voice sessions ([guide](https://docs.omnidim.io/docs/sdks/web)) |
 | **Model Context Protocol** | [Hosted server](https://github.com/Omnidim/omnidim-mcp-cloud) (OAuth, no install) · [Local stdio server](https://github.com/Omnidim/omnidim-mcp-server) |
